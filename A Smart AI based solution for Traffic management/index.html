@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Modern Professional Traffic Dashboard</title>
+
+    <!-- Load Google Fonts -->
+    <link
+      href="https://fonts.googleapis.com/css?family=Roboto:400,500,700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Load TensorFlow.js and coco-ssd model -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd"></script>
+
+    <style>
+      /* Reset & Global Styles */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family: 'Roboto', sans-serif;
+        line-height: 1.6;
+        color: #333;
+        background: #f9f9f9;
+      }
+      a {
+        text-decoration: none;
+        color: inherit;
+      }
+      ul {
+        list-style: none;
+      }
+
+      /* Header & Navigation */
+      header {
+        background: #1a1a1a;
+        color: #fff;
+        position: fixed;
+        top: 0;
+        width: 100%;
+        z-index: 100;
+        transition: all 0.3s ease;
+      }
+      .nav-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 15px 20px;
+      }
+      .logo {
+        font-size: 1.8rem;
+        font-weight: 700;
+      }
+      nav {
+        display: flex;
+        align-items: center;
+      }
+      nav a {
+        margin: 0 15px;
+        padding: 8px 12px;
+        border-radius: 4px;
+        transition: background 0.3s ease;
+      }
+      nav a:hover {
+        background: #333;
+      }
+      .hamburger {
+        display: none;
+        flex-direction: column;
+        cursor: pointer;
+      }
+      .hamburger span {
+        height: 3px;
+        width: 25px;
+        background: #fff;
+        margin: 4px 0;
+        border-radius: 2px;
+      }
+      @media (max-width: 768px) {
+        nav {
+          position: absolute;
+          top: 60px;
+          left: 0;
+          right: 0;
+          background: #1a1a1a;
+          flex-direction: column;
+          display: none;
+        }
+        nav.active {
+          display: flex;
+        }
+        nav a {
+          margin: 10px 0;
+        }
+        .hamburger {
+          display: flex;
+        }
+      }
+
+      /* Hero Section */
+      #hero {
+        background: url('./Assets/pexels-vividcafe-681335.jpg')
+          center/cover no-repeat;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 0 20px;
+        color: #fff;
+        margin-top: 60px;
+      }
+      #hero h1 {
+        font-size: 3.5rem;
+        margin-bottom: 20px;
+        text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.6);
+      }
+      #hero p {
+        font-size: 1.2rem;
+        margin-bottom: 30px;
+        text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.6);
+      }
+      #hero .btn {
+        background: #e74c3c;
+        padding: 12px 30px;
+        border: none;
+        border-radius: 4px;
+        color: #fff;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: background 0.3s ease;
+      }
+      #hero .btn:hover {
+        background: #c0392b;
+      }
+
+      /* Services Section */
+      #services {
+        padding: 60px 20px;
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+      #services h2 {
+        text-align: center;
+        margin-bottom: 40px;
+        font-size: 2.5rem;
+        color: #1a1a1a;
+      }
+      .services-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 30px;
+      }
+      .service-card {
+        background: #fff;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+      }
+      .service-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+      }
+      .service-card h3 {
+        margin-bottom: 15px;
+        font-size: 1.5rem;
+        color: #e74c3c;
+      }
+      .service-card p {
+        font-size: 1rem;
+        color: #555;
+      }
+
+      /* Call To Action Section */
+      #cta {
+        background: #e74c3c;
+        color: #fff;
+        text-align: center;
+        padding: 60px 20px;
+      }
+      #cta h2 {
+        font-size: 2.5rem;
+        margin-bottom: 20px;
+      }
+      #cta p {
+        font-size: 1.2rem;
+        margin-bottom: 30px;
+      }
+      #cta .btn {
+        background: #fff;
+        color: #e74c3c;
+        padding: 12px 30px;
+        border: none;
+        border-radius: 4px;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: background 0.3s ease, color 0.3s ease;
+      }
+      #cta .btn:hover {
+        background: #f1f1f1;
+        color: #c0392b;
+      }
+
+      /* Live Updates Section */
+      #live-updates {
+        padding: 60px 20px;
+        max-width: 1200px;
+        margin: 0 auto 40px auto;
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+      }
+      #live-updates h2 {
+        text-align: center;
+        margin-bottom: 20px;
+        font-size: 2rem;
+        color: #1a1a1a;
+      }
+      #live-updates #updates {
+        text-align: center;
+        font-size: 1.2rem;
+        color: #27ae60;
+        padding: 10px;
+      }
+
+      /* Traffic Image Analysis Section */
+      #traffic-analysis {
+        padding: 60px 20px;
+        max-width: 1200px;
+        margin: 0 auto 40px auto;
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+      }
+      #traffic-analysis h2 {
+        text-align: center;
+        margin-bottom: 30px;
+        font-size: 2.5rem;
+        color: #1a1a1a;
+      }
+      .upload-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+      .upload-card {
+        padding: 20px;
+        background: #f4f4f4;
+        border: 2px dashed #ccc;
+        border-radius: 8px;
+        text-align: center;
+      }
+      .upload-card input[type="file"] {
+        display: none;
+      }
+      .upload-card label {
+        display: inline-block;
+        padding: 10px 20px;
+        background: #e74c3c;
+        color: #fff;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: background 0.3s ease;
+      }
+      .upload-card label:hover {
+        background: #c0392b;
+      }
+      .result {
+        text-align: center;
+        font-size: 1.1rem;
+        margin-top: 10px;
+        color: #333;
+      }
+      .signal {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        margin-right: 10px;
+        vertical-align: middle;
+      }
+
+      /* Footer */
+      footer {
+        background: #1a1a1a;
+        color: #fff;
+        text-align: center;
+        padding: 20px;
+        font-size: 0.9rem;
+      }
+
+      /* Smooth Scroll */
+      html {
+        scroll-behavior: smooth;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Header & Navigation -->
+    <header>
+      <div class="nav-container">
+        <div class="logo">AI Traffic Management</div>
+        <div class="hamburger" id="hamburger">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+        <nav id="nav-menu">
+          <a href="#hero">Home</a>
+          <a href="#services">Services</a>
+          <a href="#traffic-analysis">Traffic Analysis</a>
+          <a href="#cta">Contact</a>
+          <a href="#live-updates">Updates</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section id="hero">
+      <div>
+        <h1>Welcome to Our Traffic Dashboard</h1>
+        <p>Delivering excellence in urban traffic management and analysis.</p>
+        <button class="btn" id="heroBtn">Learn More</button>
+      </div>
+    </section>
+
+    <!-- Services Section -->
+    <section id="services">
+      <h2>Our Services</h2>
+      <div class="services-grid">
+        <div class="service-card">
+          <h3>Responsive Design</h3>
+          <p>
+            Optimized for all devices, ensuring a seamless experience on mobile,
+            tablet, and desktop.
+          </p>
+        </div>
+        <div class="service-card">
+          <h3>Intuitive Navigation</h3>
+          <p>
+            Clean, user-friendly navigation to help visitors quickly find what they
+            need.
+          </p>
+        </div>
+        <div class="service-card">
+          <h3>Real-Time Updates</h3>
+          <p>
+            Stay informed with live updates, keeping your audience engaged and
+            informed.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Traffic Image Analysis Section -->
+    <section id="traffic-analysis">
+      <h2>Traffic Image Analysis</h2>
+      <p style="text-align:center; margin-bottom: 20px;">
+        Upload images from the four sides of a crossroad. The system uses a
+        pre-trained object detection model:
+        <br /><em></em>
+      </p>
+      <div class="upload-grid">
+        <!-- North Upload -->
+        <div class="upload-card">
+          <label for="uploadNorth">Upload North</label>
+          <input type="file" id="uploadNorth" accept="image/*" />
+          <div class="result" id="resultNorth">No file selected</div>
+        </div>
+
+        <!-- East Upload -->
+        <div class="upload-card">
+          <label for="uploadEast">Upload East</label>
+          <input type="file" id="uploadEast" accept="image/*" />
+          <div class="result" id="resultEast">No file selected</div>
+        </div>
+
+        <!-- South Upload -->
+        <div class="upload-card">
+          <label for="uploadSouth">Upload South</label>
+          <input type="file" id="uploadSouth" accept="image/*" />
+          <div class="result" id="resultSouth">No file selected</div>
+        </div>
+
+        <!-- West Upload -->
+        <div class="upload-card">
+          <label for="uploadWest">Upload West</label>
+          <input type="file" id="uploadWest" accept="image/*" />
+          <div class="result" id="resultWest">No file selected</div>
+        </div>
+      </div>
+
+      <div style="text-align:center;">
+        <button class="btn" id="analyzeBtn">Analyze Traffic</button>
+      </div>
+      <div id="analysisResults" style="margin-top:30px;"></div>
+    </section>
+
+    <!-- Call To Action Section -->
+    <section id="cta">
+      <h2>Get in Touch with Us</h2>
+      <p>
+        Ready to elevate your urban traffic management? Reach out today to start your
+        project.
+      </p>
+      <button class="btn" id="ctaButton">Contact Us</button>
+    </section>
+
+    <!-- Live Updates Section -->
+    <section id="live-updates">
+      <h2>Live Updates</h2>
+      <div id="updates">Loading current time...</div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+      <p>&copy; 2025 AI Traffic Management. All rights reserved.</p>
+    </footer>
+
+    <script>
+      // Toggle mobile navigation menu
+      const hamburger = document.getElementById('hamburger');
+      const navMenu = document.getElementById('nav-menu');
+
+      hamburger.addEventListener('click', () => {
+        navMenu.classList.toggle('active');
+      });
+
+      // Smooth scroll for hero button (scrolls to services section)
+      const heroBtn = document.getElementById('heroBtn');
+      heroBtn.addEventListener('click', () => {
+        document.getElementById('services').scrollIntoView({ behavior: 'smooth' });
+      });
+
+      // CTA button interaction
+      const ctaButton = document.getElementById('ctaButton');
+      ctaButton.addEventListener('click', () => {
+        alert('Thank you for reaching out! We will contact you shortly.');
+      });
+
+      // Live updates: display current time in Indian Standard Time (IST)
+      const updatesEl = document.getElementById('updates');
+      function updateLiveData() {
+        // Using the locale API with Asia/Kolkata timeZone for IST
+        const now = new Date();
+        const options = {
+          timeZone: 'Asia/Kolkata',
+          hour: 'numeric',
+          minute: 'numeric',
+          second: 'numeric',
+          hour12: true
+        };
+        updatesEl.textContent =
+          'Current Time (IST): ' + now.toLocaleTimeString('en-US', options);
+      }
+      updateLiveData();
+      setInterval(updateLiveData, 1000);
+
+      // Image upload handling for Traffic Analysis
+      const uploads = {
+        North: document.getElementById('uploadNorth'),
+        East: document.getElementById('uploadEast'),
+        South: document.getElementById('uploadSouth'),
+        West: document.getElementById('uploadWest')
+      };
+
+      const results = {
+        North: document.getElementById('resultNorth'),
+        East: document.getElementById('resultEast'),
+        South: document.getElementById('resultSouth'),
+        West: document.getElementById('resultWest')
+      };
+
+      // Update result text when file is selected, and log file name
+      Object.keys(uploads).forEach(direction => {
+        uploads[direction].addEventListener('change', e => {
+          const file = e.target.files[0];
+          if (file) {
+            console.log(`${direction} file selected:`, file.name);
+            results[direction].textContent = file.name;
+          } else {
+            results[direction].textContent = 'No file selected';
+          }
+        });
+      });
+
+      // Global variable for the object detection model
+      let model;
+      cocoSsd.load().then(loadedModel => {
+        model = loadedModel;
+        console.log('Object detection model loaded.');
+      });
+
+      // Function to analyze an image file using coco-ssd
+      async function analyzeImage(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            const img = new Image();
+            img.src = e.target.result;
+            img.onload = async function() {
+              try {
+                const predictions = await model.detect(img);
+                resolve(predictions);
+              } catch (err) {
+                reject(err);
+              }
+            };
+          };
+          reader.onerror = function(err) {
+            reject(err);
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // Analyze button click handler with tuned thresholds and filtering
+      const analyzeBtn = document.getElementById('analyzeBtn');
+      const analysisResultsEl = document.getElementById('analysisResults');
+
+      analyzeBtn.addEventListener('click', async () => {
+        const directions = ['North', 'East', 'South', 'West'];
+        let analysisHTML =
+          '<h2 style="text-align:center; margin-bottom:20px;">Traffic Signal Analysis</h2>';
+        analysisHTML +=
+          '<table style="width:100%; border-collapse:collapse; margin:0 auto;">';
+        analysisHTML += `
+          <tr style="background:#f4f4f4;">
+            <th style="padding:10px; border:1px solid #ccc;">Direction</th>
+            <th style="padding:10px; border:1px solid #ccc;">Signal Light</th>
+            <th style="padding:10px; border:1px solid #ccc;">Timing (seconds)</th>
+            <th style="padding:10px; border:1px solid #ccc;">Next Signal</th>
+          </tr>
+        `;
+
+        // Store all timings and signals to determine the highest priority
+        const signalData = [];
+        let currentTimings = {};  // Store current timings for real-time updates
+
+        // First pass: collect all data
+        for (const direction of directions) {
+          const inputElement = uploads[direction];
+
+          if (inputElement.files && inputElement.files[0]) {
+            const file = inputElement.files[0];
+            let predictions = [];
+
+            try {
+              predictions = await analyzeImage(file);
+              predictions = predictions.filter(p => p.score > 0.6);
+              console.log(`${direction} predictions:`, predictions);
+            } catch (error) {
+              console.error('Error analyzing image for ' + direction, error);
+            }
+
+            const hasAmbulance =
+              predictions.some(p => p.class.toLowerCase() === 'ambulance') ||
+              file.name.toLowerCase().includes('ambulance');
+
+            let timing, signal;  // Declare variables here
+
+            if (hasAmbulance) {
+              timing = 15;
+              signal = 'green';
+              signalData.push({ direction, timing, priority: 'ambulance', signal });
+            } else {
+              const vehicleClasses = ['car', 'bus', 'truck', 'motorcycle'];
+              const vehicleCount = predictions.filter(p =>
+                vehicleClasses.includes(p.class.toLowerCase())
+              ).length;
+
+              // Calculate timing: base 20 sec + 5 sec per vehicle (capped at 60 sec)
+              timing = Math.min(20 + vehicleCount * 5, 60);
+              
+              // Initial signal based on vehicle count
+              if (vehicleCount >= 5) {
+                signal = 'green';
+              } else if (vehicleCount >= 3) {
+                signal = 'yellow';
+              } else {
+                signal = 'red';
+              }
+              
+              signalData.push({ direction, timing, priority: 'normal', vehicleCount });
+            }
+          }
+        }
+
+        // Determine which direction gets the green signal
+        let greenDirection = null;
+        if (signalData.length > 0) {
+          // First check for ambulance
+          const ambulanceSignal = signalData.find(data => data.priority === 'ambulance');
+          if (ambulanceSignal) {
+            greenDirection = ambulanceSignal.direction;
+          } else {
+            // Find the direction with highest timing
+            const maxTiming = Math.max(...signalData.map(data => data.timing));
+            greenDirection = signalData.find(data => data.timing === maxTiming).direction;
+          }
+        }
+
+        // Second pass: generate HTML with appropriate signals
+        for (const direction of directions) {
+          const inputElement = uploads[direction];
+
+          if (inputElement.files && inputElement.files[0]) {
+            const signalInfo = signalData.find(data => data.direction === direction);
+            let signal, nextSignal;
+
+            // Assign signals based on traffic density
+            if (direction === greenDirection) {
+              signal = 'green';
+              nextSignal = 'yellow';
+            } else {
+              signal = 'red';
+              // Find next direction with lowest timing
+              const remainingSignals = signalData
+                .filter(data => data.direction !== greenDirection)
+                .sort((a, b) => a.timing - b.timing);
+              
+              nextSignal = direction === remainingSignals[0]?.direction ? 'green' : 'red';
+            }
+
+            const signalCircle = `<span class="signal" style="background:${signal};"></span>`;
+            const nextSignalCircle = `<span class="signal" style="background:${nextSignal};"></span>`;
+            const timingId = `timing-${direction}`;
+            currentTimings[direction] = signalInfo.timing;
+
+            analysisHTML += `
+              <tr>
+                <td style="padding:10px; border:1px solid #ccc; text-align:center;">${direction}</td>
+                <td style="padding:10px; border:1px solid #ccc; text-align:center;">
+                  ${signalCircle} ${signal.toUpperCase()}
+                </td>
+                <td style="padding:10px; border:1px solid #ccc; text-align:center;" id="${timingId}">
+                  ${signalInfo.timing}
+                </td>
+                <td style="padding:10px; border:1px solid #ccc; text-align:center;">
+                  ${nextSignalCircle} ${nextSignal.toUpperCase()}
+                </td>
+              </tr>
+            `;
+          } else {
+            analysisHTML += `
+              <tr>
+                <td style="padding:10px; border:1px solid #ccc; text-align:center;">${direction}</td>
+                <td colspan="3" style="padding:10px; border:1px solid #ccc; text-align:center;">
+                  No image uploaded
+                </td>
+              </tr>
+            `;
+          }
+        }
+
+        analysisHTML += '</table>';
+        analysisResultsEl.innerHTML = analysisHTML;
+
+        // Start the timing update interval
+        const updateInterval = setInterval(() => {
+          let allZero = true;
+          
+          // Update timings
+          Object.keys(currentTimings).forEach(direction => {
+            if (currentTimings[direction] > 0) {
+              currentTimings[direction]--;
+              const timingElement = document.getElementById(`timing-${direction}`);
+              if (timingElement) {
+                timingElement.textContent = currentTimings[direction];
+              }
+              allZero = false;
+            }
+          });
+
+          // If all timings reach zero, clear the interval
+          if (allZero) {
+            clearInterval(updateInterval);
+            alert('Traffic cycle complete! Click Analyze Traffic to start a new cycle.');
+          }
+        }, 1000);
+      });
+    </script>
+  </body>
+</html>
